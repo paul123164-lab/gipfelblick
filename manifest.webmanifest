@@ -1,7 +1,7 @@
 {
  "name": "Gipfelblick",
  "short_name": "Gipfelblick",
- "description": "Berge live per Kamera erkennen",
+ "description": "Berge live per Kamera erkennen, nachts die Sternbilder darüber",
  "lang": "de",
  "start_url": "./",
  "scope": "./",

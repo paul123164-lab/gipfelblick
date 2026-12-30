@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Gipfelblick</title>
-<meta name="description" content="Kamera auf die Berge halten und live Gipfelname, Höhe und Entfernung sehen.">
+<meta name="description" content="Kamera auf die Berge halten und live Gipfelname, Höhe und Entfernung sehen. Nachts zeigt die App die Sternbilder über den Bergen.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Gipfelblick">
@@ -22,10 +22,13 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-heigh
 <style>
 #top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));pointer-events:none;display:grid;gap:6px;justify-items:start}
 #top>*{pointer-events:auto}
-#ort{background:var(--panel);border-radius:8px;padding:6px 14px;text-align:left;max-width:82%;line-height:1.2;font-weight:600}
+#kopf{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;width:100%;pointer-events:none}#kopf>*{pointer-events:auto}
+#modus{display:flex;flex:none;background:var(--panel);border-radius:8px;overflow:hidden}#modus button{background:none;padding:0 13px;min-height:46px;font-weight:600}#modus button[aria-pressed=true]{background:var(--ink);color:#fff}
+#ort{background:var(--panel);border-radius:8px;padding:6px 14px;min-height:46px;text-align:left;line-height:1.2;font-weight:600}
 #ort small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
 #ort.demo{background:var(--rot);color:#fff}#ort.demo small{color:#fff;font-size:15px}
 #stat{background:rgba(17,17,17,.72);color:#fff;border-radius:99px;padding:3px 12px;font-size:14px;pointer-events:none}
+#weg{background:rgba(17,17,17,.82);color:#fff;border-radius:99px;padding:0 8px 0 14px;font-size:15px;font-weight:600}#weg::after{content:"×";font-size:22px;line-height:1;margin-left:8px;padding:0 5px;vertical-align:-2px}
 #stat.ok::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#48d16a;margin-right:7px}
 #msg{background:var(--ink);color:#fff;border-radius:8px;padding:9px 12px;max-width:520px;font-size:15px;line-height:1.3}
 #msg div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -33,15 +36,21 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-heigh
 #z{position:fixed;right:10px;bottom:calc(178px + env(safe-area-inset-bottom));background:rgba(17,17,17,.72);color:#fff;border-radius:99px;min-width:52px;font-weight:600}
 #bot{position:fixed;left:0;right:0;bottom:0;padding:10px 10px max(10px,env(safe-area-inset-bottom));max-width:620px;margin:auto;pointer-events:none}
 #bot>*{pointer-events:auto}
+#zeit{display:flex;align-items:center;gap:10px;margin-bottom:6px;padding:4px 14px 4px 5px;background:var(--panel);border-radius:8px}#zeit button{background:#243346;border-radius:6px;padding:0 14px;font-weight:600}#zeit input{flex:1;height:44px;margin:0;accent-color:var(--gelb)}#zeit b{min-width:44px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #card{background:var(--gelb);border-radius:8px 8px 0 0;padding:10px 14px 9px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:62px}
-#card b{font-size:23px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}#card span{font-size:15px;line-height:1.25;text-align:right;flex:none}
+#card b{font-size:23px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}#card b small{display:block;font-size:15px;line-height:1.3;font-weight:500}#card span{font-size:15px;line-height:1.25;text-align:right;flex:none}
 #bar{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;background:var(--panel);border-radius:0 0 8px 8px;overflow:hidden}
 #bar button{background:none;min-height:52px;font-weight:600;border-left:1px solid #ddd;padding:0 4px}#bar button:first-child{border:0;background:var(--ink);color:#fff}
 #bar button[aria-pressed=true]:not(:first-child){background:#e6e6e6}
+.nacht{--panel:#131c27;--ink:#e9eef4;--mut:#9aabbd;color-scheme:dark;background:#050a14}
+.nacht #modus button[aria-pressed=true],.nacht #msg button.ja,.nacht .ja{background:var(--gelb);color:#111}
+.nacht #card{background:#0d151f;color:var(--gelb);min-height:78px}.nacht #card span,.nacht #card b small{color:#cdd8e4}
+.nacht #bar{border-top:1px solid #293747}.nacht #bar button{border-color:#293747}.nacht #bar button:first-child,.nacht .zu,.nacht #zoom button{background:#243346;color:#fff}.nacht #bar button[aria-pressed=true]:not(:first-child){background:#293747}
+.nacht #msg{background:#1b2837;color:var(--ink)}.nacht #such,.nacht #wege button,.nacht #treffer{background:#0d151f}.nacht #treffer button{border-color:#293747}
 </style>
-<div id="top"><button id="ort">Standort wird geladen</button><div id="stat" role="status" hidden></div><div id="msg" role="status" hidden></div></div>
+<div id="top"><div id="kopf"><button id="ort">Standort wird geladen</button><div id="modus" role="group" aria-label="Ansicht"><button id="mberg" aria-pressed="true">Berge</button><button id="mstern" aria-pressed="false">Sterne</button></div></div><div id="stat" role="status" hidden></div><button id="weg" hidden></button><div id="msg" role="status" hidden></div></div>
 <button id="z" aria-label="Zoom zurücksetzen" hidden>1×</button>
-<div id="bot"><div id="card"><b id="nm">Panorama wird berechnet</b><span id="inf"></span></div>
+<div id="bot"><div id="zeit" hidden><button id="zjetzt">Jetzt</button><input type="range" id="zreg" min="0" max="1440" step="5" value="0" aria-label="Uhrzeit verschieben"><b id="ztxt"></b></div><div id="card"><b id="nm">Panorama wird berechnet</b><span id="inf"></span></div>
 <div id="bar"><button id="bcam">Kamera starten</button><button id="bort">Standort</button><button id="bfix" aria-pressed="false">Foto</button><button id="bhilf">Hilfe</button></div></div>
 <style>
 .sheet{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--panel);display:flex;flex-direction:column;z-index:5}
@@ -49,8 +58,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-heigh
 .zu{background:#eee;border-radius:8px;padding:0 16px;font-weight:600}
 #frage{margin:0;padding:10px 14px 0;font-size:15px;line-height:1.3}#frage b{display:block;font-size:24px;line-height:1.15;font-weight:700}
 #such{flex:1;border:2px solid var(--ink);border-radius:8px;padding:0 12px;height:46px;background:#fff}
-#wege{display:flex;gap:8px;padding:0 10px 10px;align-items:center}#wege button{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:0 14px;font-weight:600;flex:none}
-#wege p{margin:0;font-size:13px;line-height:1.25;color:var(--mut)}
+#wege{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px;align-items:center}#wege button{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:0 14px;font-weight:600;flex:none}
+#wege p{flex:1 1 150px;margin:0;font-size:13px;line-height:1.25;color:var(--mut)}
 #mapw{position:relative;flex:1;background:#dfe6d8;overflow:hidden}#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #treffer{position:absolute;top:0;left:10px;right:10px;background:#fff;border:2px solid var(--ink);border-radius:8px;max-height:80%;overflow:auto;z-index:2}
 #treffer button{display:block;width:100%;text-align:left;background:none;padding:8px 12px;border-bottom:1px solid #ddd}#treffer small{color:var(--mut);font-size:14px}
@@ -59,6 +68,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-heigh
 #zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}#zoom button{width:46px;height:46px;background:#fff;border-radius:8px;font-size:24px}
 #ortfuss{padding:10px;display:flex;gap:10px;align-items:center}#ortfuss p{margin:0;flex:1;font-size:15px;line-height:1.3}
 .ja{background:var(--gelb);border-radius:8px;font-weight:700;padding:0 18px;min-height:50px}
+#fliste{overflow:auto;padding:0 14px 30px;max-width:680px;width:100%;margin:0 auto}#fliste h2{font-size:15px;font-weight:600;color:var(--mut);margin:16px 0 2px}#fliste>p{margin:4px 0 0;color:var(--mut)}
+.zeile{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;padding:5px 2px;background:none;text-align:left;border-bottom:1px solid #293747}.zeile b{font-size:18px;font-weight:600;line-height:1.2}.zeile b small{font-size:14px;font-weight:500;color:var(--mut);margin-left:8px}.zeile span{flex:none;text-align:right;font-size:15px;color:var(--mut)}button.zeile span{color:var(--gelb)}
 #hilfe div{overflow:auto;padding:0 16px 30px;max-width:680px;width:100%;margin:0 auto;-webkit-user-select:text;user-select:text}#hilfe h2{font-size:20px;margin:18px 0 4px}#hilfe p{margin:0 0 8px}#hilfe small{font-size:13px;color:var(--mut)}
 </style>
 <section id="ortsheet" class="sheet" hidden>
@@ -68,6 +79,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-heigh
 <div id="mapw"><div id="treffer" hidden></div><canvas id="map"></canvas><i></i><div id="zoom"><button id="zp" aria-label="Näher">+</button><button id="zm" aria-label="Weiter weg">−</button></div></div>
 <div id="ortfuss"><p id="orttxt">Karte schieben, bis der Kreis auf deinem Standort liegt.</p><button class="ja" id="hier">Hier stehe ich</button></div>
 </section>
+<section id="finde" class="sheet" hidden><header><h1>Was suchst du?</h1><button class="zu" id="findzu">Zurück</button></header><div id="fliste"></div></section>
 <section id="hilfe" class="sheet" hidden><header><h1>So klappt es am Berg</h1><button class="zu" id="hilfzu">Zurück</button></header><div>
 <h2>1. Standort</h2><p>Kommt automatisch per GPS, sobald du die Kamera startest, und läuft beim Gehen mit. Erlaube dazu den Standort und lass „Genauer Standort“ eingeschaltet.</p>
 <p>Ohne Empfang: Tippe auf „Standort“, dann „Automatisch“, und dreh dich einmal langsam im Kreis. Die App erkennt den Ort an den Bergkämmen im Umkreis von 30 bis 60 Kilometern. Oder such deinen Ort von Hand. GPS läuft dann erst wieder mit, wenn du unter „Standort“ auf „GPS“ tippst.</p>
@@ -76,11 +88,15 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-heigh
 <p><button class="ja" id="reset">Ausrichtung neu beginnen</button></p>
 <h2>Heranholen und anhalten</h2><p>Mit zwei Fingern zoomen. „Standbild“ hält Bild und Schilder an. Auf ein Schild tippen zeigt Höhe, Entfernung und Richtung.</p>
 <h2>Eigene Fotos beschriften</h2><p>Bei ausgeschalteter Kamera auf „Foto“ tippen. Steckt im Bild ein Standort, richtet sich die Berglinie von selbst aus.</p>
+<h2 id="hstern">Sterne</h2><p>Tippe oben rechts auf „Sterne“ und halte das Handy vor den Himmel. Du siehst Sternbilder, helle Sterne, Mond und Planeten, und zwar so, wie sie gerade über deinen Bergen stehen. Die Kamera brauchst du dafür nicht, im Dunkeln sieht sie kaum Sterne. Mit „Kamera dazu“ kannst du sie trotzdem einblenden.</p>
+<p>Steht der Himmel etwas versetzt, stört meist Metall den Kompass. Zieh ihn dann mit dem Finger zurecht, bis ein heller Stern passt. In der Dämmerung geht es noch genauer: Schwenk erst mit der Kamera über die Berge, bis oben „Ausgerichtet“ steht, und wechsle dann zu „Sterne“.</p>
+<p>„Suchen“ führt dich mit einem Pfeil zu einem Sternbild oder Planeten. Mit „Uhrzeit“ siehst du, was später in der Nacht über den Kamm kommt.</p>
 <h2>Was erkannt wird</h2><p>Benannte Gipfel im Alpenraum und in den deutschen Mittelgebirgen, bis 90 Kilometer Entfernung. Gipfel hinter anderen Bergen werden ausgeblendet.</p>
 <h2>Datenschutz</h2><p>Kamerabilder und Fotos bleiben auf deinem Gerät. Für die genaue Linie lädt die App Höhenkarten rund um deinen Standort von mapterhorn.com. Der Anbieter kann daran auf wenige Kilometer genau erkennen, wo du bist.</p>
 <p>Nicht zur Navigation oder Tourenplanung geeignet.</p>
-<small>Gipfel © OpenStreetMap-Mitwirkende (ODbL, openstreetmap.org/copyright). Orte: GeoNames (CC BY 4.0). Höhen: © Mapterhorn (mapterhorn.com/attribution) mit Daten von BEV und Ländern (Österreich), Bayerischer Vermessungsverwaltung, LGL Baden-Württemberg und weiteren deutschen Ländern, swisstopo, IGN (Frankreich), Provinzen Bozen und Trient, Regionen Lombardei, Piemont und Aostatal, ARSO (Slowenien) und Copernicus GLO-30.</small>
+<small>Gipfel © OpenStreetMap-Mitwirkende (ODbL, openstreetmap.org/copyright). Orte: GeoNames (CC BY 4.0). Höhen: © Mapterhorn (mapterhorn.com/attribution) mit Daten von BEV und Ländern (Österreich), Bayerischer Vermessungsverwaltung, LGL Baden-Württemberg und weiteren deutschen Ländern, swisstopo, IGN (Frankreich), Provinzen Bozen und Trient, Regionen Lombardei, Piemont und Aostatal, ARSO (Slowenien) und Copernicus GLO-30. Sterne: Hipparcos-Katalog, Sternbildlinien: d3-celestial, © 2015 Olaf Frohn (BSD-3-Lizenz).</small>
 </div></section>
 <script src="align.js"></script>
+<script src="sterne.js"></script>
 <script src="app.js"></script>
 </body></html>
