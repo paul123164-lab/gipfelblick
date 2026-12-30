@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Gipfelblick</title>
+<meta name="description" content="Kamera auf die Berge halten und live Gipfelname, Höhe und Entfernung sehen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Gipfelblick">
+<meta name="theme-color" content="#10181c"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:light;--gelb:#ffd21f;--rot:#d5001c;--ink:#111;--panel:#fff;--mut:#555}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#10181c;color:var(--ink);font:500 16px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px}
+:focus-visible{outline:3px solid #0a62d0;outline-offset:2px}[hidden]{display:none!important}
+#cam,#foto,#c{position:fixed;inset:0;width:100%;height:100%}#cam{object-fit:cover}#foto{object-fit:contain}#c{touch-action:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<video id="cam" playsinline muted autoplay hidden></video><img id="foto" alt="" hidden>
+<canvas id="c" aria-label="Bergpanorama mit Gipfelnamen"></canvas>
+<style>
+#top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));pointer-events:none;display:grid;gap:6px;justify-items:start}
+#top>*{pointer-events:auto}
+#ort{background:var(--panel);border-radius:8px;padding:6px 14px;text-align:left;max-width:82%;line-height:1.2;font-weight:600}
+#ort small{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+#ort.demo{background:var(--rot);color:#fff}#ort.demo small{color:#fff;font-size:15px}
+#stat{background:rgba(17,17,17,.72);color:#fff;border-radius:99px;padding:3px 12px;font-size:14px;pointer-events:none}
+#stat.ok::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#48d16a;margin-right:7px}
+#msg{background:var(--ink);color:#fff;border-radius:8px;padding:9px 12px;max-width:520px;font-size:15px;line-height:1.3}
+#msg div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#msg button{background:#444;border-radius:6px;padding:0 14px;font-weight:600}#msg button.ja{background:var(--gelb);color:#111;min-height:44px;border-radius:6px}
+#z{position:fixed;right:10px;bottom:calc(178px + env(safe-area-inset-bottom));background:rgba(17,17,17,.72);color:#fff;border-radius:99px;min-width:52px;font-weight:600}
+#bot{position:fixed;left:0;right:0;bottom:0;padding:10px 10px max(10px,env(safe-area-inset-bottom));max-width:620px;margin:auto;pointer-events:none}
+#bot>*{pointer-events:auto}
+#card{background:var(--gelb);border-radius:8px 8px 0 0;padding:10px 14px 9px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:62px}
+#card b{font-size:23px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}#card span{font-size:15px;line-height:1.25;text-align:right;flex:none}
+#bar{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;background:var(--panel);border-radius:0 0 8px 8px;overflow:hidden}
+#bar button{background:none;min-height:52px;font-weight:600;border-left:1px solid #ddd;padding:0 4px}#bar button:first-child{border:0;background:var(--ink);color:#fff}
+#bar button[aria-pressed=true]:not(:first-child){background:#e6e6e6}
+</style>
+<div id="top"><button id="ort">Standort wird geladen</button><div id="stat" role="status" hidden></div><div id="msg" role="status" hidden></div></div>
+<button id="z" aria-label="Zoom zurücksetzen" hidden>1×</button>
+<div id="bot"><div id="card"><b id="nm">Panorama wird berechnet</b><span id="inf"></span></div>
+<div id="bar"><button id="bcam">Kamera starten</button><button id="bort">Standort</button><button id="bfix" aria-pressed="false">Foto</button><button id="bhilf">Hilfe</button></div></div>
+<style>
+.sheet{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--panel);display:flex;flex-direction:column;z-index:5}
+.sheet header{display:flex;gap:8px;padding:10px 10px 8px}.sheet header h1{font-size:26px;line-height:1.1;margin:8px 4px;flex:1}
+.zu{background:#eee;border-radius:8px;padding:0 16px;font-weight:600}
+#frage{margin:0;padding:10px 14px 0;font-size:15px;line-height:1.3}#frage b{display:block;font-size:24px;line-height:1.15;font-weight:700}
+#such{flex:1;border:2px solid var(--ink);border-radius:8px;padding:0 12px;height:46px;background:#fff}
+#wege{display:flex;gap:8px;padding:0 10px 10px;align-items:center}#wege button{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:0 14px;font-weight:600;flex:none}
+#wege p{margin:0;font-size:13px;line-height:1.25;color:var(--mut)}
+#mapw{position:relative;flex:1;background:#dfe6d8;overflow:hidden}#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#treffer{position:absolute;top:0;left:10px;right:10px;background:#fff;border:2px solid var(--ink);border-radius:8px;max-height:80%;overflow:auto;z-index:2}
+#treffer button{display:block;width:100%;text-align:left;background:none;padding:8px 12px;border-bottom:1px solid #ddd}#treffer small{color:var(--mut);font-size:14px}
+#mapw i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid var(--rot);border-radius:50%;pointer-events:none}
+#mapw i::after{content:"";position:absolute;left:11px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--rot)}
+#zoom{position:absolute;right:10px;bottom:10px;display:grid;gap:6px}#zoom button{width:46px;height:46px;background:#fff;border-radius:8px;font-size:24px}
+#ortfuss{padding:10px;display:flex;gap:10px;align-items:center}#ortfuss p{margin:0;flex:1;font-size:15px;line-height:1.3}
+.ja{background:var(--gelb);border-radius:8px;font-weight:700;padding:0 18px;min-height:50px}
+#hilfe div{overflow:auto;padding:0 16px 30px;max-width:680px;width:100%;margin:0 auto;-webkit-user-select:text;user-select:text}#hilfe h2{font-size:20px;margin:18px 0 4px}#hilfe p{margin:0 0 8px}#hilfe small{font-size:13px;color:var(--mut)}
+</style>
+<section id="ortsheet" class="sheet" hidden>
+<p id="frage" hidden><b>Wo ungefähr bist du?</b>Ein Ort in der Nähe reicht. Genau findet dich die App danach selbst, an den Bergen.</p>
+<header><input id="such" type="search" placeholder="Ort, Gipfel oder Koordinaten" aria-label="Ort, Gipfel oder Koordinaten suchen" autocomplete="off" enterkeyhint="search"><button class="zu" id="ortzu">Zurück</button></header>
+<div id="wege"><button id="gps">GPS</button><button id="auto">Automatisch</button><button id="ausfoto">Aus Foto</button><p id="tipp">Ein Foto aus der Kamera-App enthält deinen genauen Standort.</p></div>
+<div id="mapw"><div id="treffer" hidden></div><canvas id="map"></canvas><i></i><div id="zoom"><button id="zp" aria-label="Näher">+</button><button id="zm" aria-label="Weiter weg">−</button></div></div>
+<div id="ortfuss"><p id="orttxt">Karte schieben, bis der Kreis auf deinem Standort liegt.</p><button class="ja" id="hier">Hier stehe ich</button></div>
+</section>
+<section id="hilfe" class="sheet" hidden><header><h1>So klappt es am Berg</h1><button class="zu" id="hilfzu">Zurück</button></header><div>
+<h2>1. Standort</h2><p>Kommt automatisch per GPS, sobald du die Kamera startest, und läuft beim Gehen mit. Erlaube dazu den Standort und lass „Genauer Standort“ eingeschaltet.</p>
+<p>Ohne Empfang: Tippe auf „Standort“, dann „Automatisch“, und dreh dich einmal langsam im Kreis. Die App erkennt den Ort an den Bergkämmen im Umkreis von 30 bis 60 Kilometern. Oder such deinen Ort von Hand. GPS läuft dann erst wieder mit, wenn du unter „Standort“ auf „GPS“ tippst.</p>
+<h2>Ohne Internet nutzen</h2><p>Gebiete, die du schon geöffnet hast, bleiben gespeichert. Für alles auf einmal (46 MB) am besten im WLAN:</p><p><button class="ja" id="offline">Alle Karten offline speichern</button></p>
+<h2>2. Über die Berge schwenken</h2><p>Halte das Handy aufrecht und schwenk langsam über die Bergkämme. Die App sucht die Kante zwischen Himmel und Berg und rastet die gelbe Linie daran ein. Das klappt nicht bei Nebel, Nacht oder wenn Bäume und Häuser alles verdecken. Dann gilt der Kompass, und du kannst die Linie mit dem Finger verschieben.</p>
+<p><button class="ja" id="reset">Ausrichtung neu beginnen</button></p>
+<h2>Heranholen und anhalten</h2><p>Mit zwei Fingern zoomen. „Standbild“ hält Bild und Schilder an. Auf ein Schild tippen zeigt Höhe, Entfernung und Richtung.</p>
+<h2>Eigene Fotos beschriften</h2><p>Bei ausgeschalteter Kamera auf „Foto“ tippen. Steckt im Bild ein Standort, richtet sich die Berglinie von selbst aus.</p>
+<h2>Was erkannt wird</h2><p>Benannte Gipfel im Alpenraum und in den deutschen Mittelgebirgen, bis 90 Kilometer Entfernung. Gipfel hinter anderen Bergen werden ausgeblendet. Standort, Kamerabilder und Fotos bleiben auf deinem Gerät.</p>
+<p>Nicht zur Navigation oder Tourenplanung geeignet.</p>
+<small>Gipfel © OpenStreetMap-Mitwirkende (ODbL, openstreetmap.org/copyright). Orte: GeoNames (CC BY 4.0). Höhen: Terrain Tiles von Mapzen, mit Daten von EU-DEM (Copernicus), SRTM, Land Österreich (data.gv.at) und weiteren.</small>
+</div></section>
+<script src="align.js"></script>
+<script src="app.js"></script>
+</body></html>
