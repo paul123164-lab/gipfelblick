@@ -20,7 +20,7 @@ Settings → Pages → Branch `main`, Ordner `/ (root)` → Save. Nach ein paar 
 
 ## Ändern
 
-Nach jeder Änderung an der App in `sw.js` die Nummer bei `SHELL` erhöhen (`gb-app-3` → `gb-app-4`). Daran erkennen die Geräte, dass es eine neue Fassung gibt.
+Nach jeder Änderung an der App in `sw.js` die Nummer bei `SHELL` erhöhen (`gb-app-4` → `gb-app-5`). Daran erkennen die Geräte, dass es eine neue Fassung gibt.
 
 ## Daten
 

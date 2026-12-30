@@ -683,8 +683,8 @@ function night(t){
       const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,m=Math.max(0,Math.min(1,((X-p[0])*dx+(Y-p[1])*dy)/L/L));d=Math.min(d,Math.hypot(p[0]+dx*m-X,p[1]+dy*m-Y));
       const e=Math.min(6,L*.2),ga=fa?e/L:0,gb=fb?e/L:0;l.push([p[0]+dx*ga,p[1]+dy*ga,q[0]-dx*gb,q[1]-dy*gb,ia,ib])}
     if(!l.length)continue;o.px=l;o.d=d;lines.push(o);const k=d+(o.rank-1)*16-(o===aimF?20:0);if(k<bd){bd=k;best=o}}
-  // Planeten und helle Sterne gehen vor, wenn man genau darauf zielt
-  let obj=null,od=1;for(const l of[BOD,STA,DEE])for(const o of l){o.p=null;if(!o.on)continue;const p=P(o.v);if(!inside(p,20))continue;o.p=p;const R=o.k===4?44:o.k===3?20:o.m<1.6?28:o.m<2.3?16:0;if(!R)continue;const k=Math.hypot(p[0]-X,p[1]-Y)/(R*Math.max(1,Math.min(2,F/900)))-(o===aimO?.25:0);if(k<od){od=k;obj=o}}
+  // Planeten und die hellsten Sterne gehen vor, wenn man genau darauf zielt; alle anderen per Tippen
+  let obj=null,od=1;for(const l of[BOD,STA,DEE])for(const o of l){o.p=null;if(!o.on)continue;const p=P(o.v);if(!inside(p,20))continue;o.p=p;const R=o.k===4?44:o.k===3?14:o.m<1.4?24:o.n==='Polarstern'?20:0;if(!R)continue;const k=Math.hypot(p[0]-X,p[1]-Y)/(R*Math.max(1,Math.min(2,F/900)))-(o===aimO?.25:0);if(k<od){od=k;obj=o}}
   if(hold&&(hold.k===1?hold.px:hold.p)){if(hold.k===1){best=hold;obj=null}else obj=hold}
   aimF=blind?null:goal?goal.k===1?goal:null:obj?.k===2?obj.in:best;aimO=blind?null:goal?goal.k===1?null:goal:obj;
   g.lineCap='round';
